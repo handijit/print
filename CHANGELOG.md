@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+`@handijit/print` 0.3.2 rebuilt as `@handijitcom/print`. Encoders, GS1 parsing, label layout,
+SVG drawing, ZPL, TSPL, EPL and ESC/POS output are unchanged: 21,518 random calls and 48 SQLite
+store scenarios gave the archive build's results. [The README's migration
+table](./README.md#migrating-from-handijitprint-03) lists each change.
+
+### Changed
+
+- The look is `@handijitcom/document-theme`'s (a new peer, with `@handijitcom/ui`): label sizes,
+  margins and the gap come from its `PAPERS` and `LABEL_GAP_MM`; `stockLabelTemplate` takes the
+  theme's paper names (`label-40x30`, `label-60x40`, `label-100x50`).
+- `renderLabelsHtml`, `renderFormPage` and a page printer's `labelTargetOf` take `css`, the
+  print window's stylesheet, inlined into the page; the body carries the theme's paper classes,
+  each label is an `hd-sheet` with an `hd-code` drawing, and SVG text uses the theme's faces.
+- A receipt roll printed at its content's length is laid out between the theme's roll margins
+  (80 and 58 mm), which its page length includes.
+- `PrintStoreError` moved to `@handijitcom/print/sqlite` and is `@handijitcom/data`'s
+  `ServiceError` (peer `@handijitcom/data` 2): Turkish `message`, `fields` per problem,
+  `details`; `PRINTER_PASSIVE` and `WRONG_STATE` are `WRONG_STATUS` with `details.reason`.
+
+### Added
+
+- `readDocumentCss` (`@handijitcom/print/node`): `@handijitcom/ui`'s `tokens.css` and
+  `fonts.css` (fonts as `data:` URLs) and the theme's `styles.css` as one string.
+
+### Removed
+
+- `LABEL_PRESETS` and `LabelPreset` (the theme's `PAPERS`), the print package's own page and
+  label CSS and font stack.
+- `takeLegacyPrinting`, `importLegacyPrinting` and their types: no program has Stok Takip
+  Programı 1.x files.
+- `PrintProblemCode` `PAYLOAD_REQUIRED`, which nothing raised.
+- The `program-tools` contract gate and the real-Electron smoke test.
