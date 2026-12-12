@@ -26,6 +26,19 @@ describe("layoutLabel", () => {
     expect(textsOf(primitives).filter((t) => /^\d+$/.test(t))).toHaveLength(3);
   });
 
+  test("should wrap in the face asked for", () => {
+    // "aaaa" at 10 pt: 7.62 mm in the printer's widths, 7.93 mm in Inter's.
+    const template: LabelTemplate = {
+      widthMm: 40,
+      heightMm: 30,
+      items: [text({ text: "aaaa", width: 7.8, height: 20, maxLines: 3 })],
+    };
+    expect(textsOf(layoutLabel(template, {}).primitives)).toEqual(["aaaa"]);
+    expect(
+      textsOf(layoutLabel(template, {}, { font: "inter" }).primitives)
+    ).toEqual(["aaa", "a"]);
+  });
+
   test("should place wrapped lines one line height apart, skipping empty ones", () => {
     const template: LabelTemplate = {
       widthMm: 40,

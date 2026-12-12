@@ -1,9 +1,18 @@
 import { at } from "../helpers/at.helper";
 
+/**
+ * The face a text is measured in: `"printer"`, Helvetica-like widths for the thermal printers'
+ * fonts (ZPL, TSPL, EPL); `"inter"`, the theme's body face (Inter), what the SVG, HTML and PDF
+ * output draws with.
+ */
+type TextFont = "printer" | "inter";
+
 /** Options of `measureText`. */
 type MeasureTextOptions = {
-  /** Measure the bold weight (about 6 % wider). Default false. */
+  /** Measure the bold weight. Default false. */
   bold?: boolean;
+  /** The face measured. Default `"printer"`. */
+  font?: TextFont;
 };
 
 /** Options of `wrapLabelText`. */
@@ -16,6 +25,8 @@ type WrapLabelTextOptions = {
   maxLines: number;
   /** Measure the bold weight. Default false. */
   bold?: boolean;
+  /** The face measured. Default `"printer"`. */
+  font?: TextFont;
 };
 
 /** Lines of a wrapped text, and whether some of it was cut. */
@@ -44,15 +55,54 @@ const charWidth = (char: string): number => {
   return 0.54;
 };
 
-/** Width of a text in millimetres at a font size in millimetres (Helvetica/Arial metrics). */
+// Inter's advance widths in thousandths of an em, regular (wght 400) and bold (700), from the
+// font files of @handijitcom/ui (`node scripts/inter-metrics.mjs` derives them): printable ASCII,
+// then the characters after "~". Accented letters are as wide as their base letter (Ç as C, Ş as
+// S, İ as I), so they are measured by it; any other character as an M, wide enough that a text
+// wraps early rather than overflows.
+const INTER_CHARACTERS = `${Array.from({ length: 95 }, (_, index) =>
+  String.fromCharCode(32 + index)
+).join("")}ı…–—‘’“”•°×€₺`;
+// prettier-ignore
+const INTER_REGULAR = [
+  281, 288, 466, 633, 642, 982, 644, 300, 365, 365, 501, 662, 288, 460, 288, 360, 631, 407, 610, 618, 646, 593, 620, 566, 619, 620, 288, 302, 662, 662, 662, 511, 966, 690, 654, 730, 722, 601, 590, 746, 743, 269, 571, 672, 565, 903, 753, 765, 639, 765, 644, 642, 646, 744, 690, 985, 682, 679, 629, 365, 360, 365, 471, 456, 323, 562, 612, 571, 612, 583, 370, 613, 591, 242, 242, 549, 242, 876, 591, 600, 612, 612, 376, 528, 327, 591, 562, 818, 546, 562, 552, 426, 333, 426, 662, 242, 864, 500, 1000, 261, 261, 440, 440, 563, 456, 662, 667, 594
+];
+// prettier-ignore
+const INTER_BOLD = [
+  237, 338, 552, 649, 655, 1015, 672, 339, 377, 377, 559, 679, 334, 468, 334, 388, 674, 431, 630, 645, 676, 622, 650, 581, 651, 650, 334, 343, 679, 679, 679, 559, 1016, 747, 662, 740, 722, 607, 587, 751, 747, 281, 584, 719, 565, 932, 762, 770, 648, 777, 657, 655, 668, 732, 747, 1038, 738, 731, 664, 377, 388, 377, 487, 476, 365, 581, 630, 588, 630, 596, 398, 632, 623, 271, 271, 580, 271, 912, 622, 613, 630, 630, 407, 560, 366, 623, 600, 850, 580, 602, 573, 469, 372, 469, 679, 271, 1002, 500, 1000, 311, 311, 540, 532, 474, 460, 679, 685, 645
+];
+const INTER_WIDTHS = new Map(
+  [...INTER_CHARACTERS].map((char, index) => [
+    char,
+    [at(INTER_REGULAR, index), at(INTER_BOLD, index)] as const,
+  ])
+);
+const INTER_FALLBACK = "M";
+
+/** Inter's advance width of a character in em. */
+const interWidth = (char: string, bold: boolean): number => {
+  const widths =
+    INTER_WIDTHS.get(char) ??
+    INTER_WIDTHS.get(char.normalize("NFD").charAt(0)) ??
+    (INTER_WIDTHS.get(INTER_FALLBACK) as readonly [number, number]);
+  return widths[bold ? 1 : 0] / 1000;
+};
+
+/**
+ * Width of a text in millimetres at a font size in millimetres: Helvetica/Arial metrics (the
+ * thermal printers') or Inter's (the theme's body face).
+ */
 const measureText = (
   text: string,
   fontSize: number,
-  { bold = false }: MeasureTextOptions = {}
+  { bold = false, font = "printer" }: MeasureTextOptions = {}
 ): number =>
-  [...text].reduce((sum, char) => sum + charWidth(char), 0) *
-  fontSize *
-  (bold ? 1.06 : 1);
+  font === "inter"
+    ? [...text].reduce((sum, char) => sum + interWidth(char, bold), 0) *
+      fontSize
+    : [...text].reduce((sum, char) => sum + charWidth(char), 0) *
+      fontSize *
+      (bold ? 1.06 : 1);
 
 /**
  * Breaks a text into lines that fit `width`: at spaces when it can, inside a word when the
@@ -60,10 +110,10 @@ const measureText = (
  */
 const wrapLabelText = (
   text: string,
-  { width, fontSize, maxLines, bold = false }: WrapLabelTextOptions
+  { width, fontSize, maxLines, bold = false, font }: WrapLabelTextOptions
 ): WrappedText => {
   const fits = (line: string): boolean =>
-    measureText(line, fontSize, { bold }) <= width + 1e-6;
+    measureText(line, fontSize, { bold, font }) <= width + 1e-6;
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
@@ -96,5 +146,5 @@ const wrapLabelText = (
   return { lines: kept, isTruncated: true };
 };
 
-export type { MeasureTextOptions, WrapLabelTextOptions, WrappedText };
+export type { MeasureTextOptions, TextFont, WrapLabelTextOptions, WrappedText };
 export { measureText, wrapLabelText };

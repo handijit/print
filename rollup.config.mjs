@@ -11,6 +11,7 @@ const isExternal = (id) =>
   id.startsWith("node:") ||
   id === "@handijitcom/data" ||
   id.startsWith("@handijitcom/data/") ||
+  id === "@handijitcom/barcode" ||
   id === "@handijitcom/document-theme" ||
   id === "@handijitcom/print" ||
   id.startsWith("@handijitcom/print/");

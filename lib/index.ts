@@ -113,7 +113,11 @@ import type { EplOptions } from "./shared/label/epl";
 import { renderLabelPayload } from "./shared/label/label-payload";
 import type { LabelPayload, LabelTarget } from "./shared/label/label-payload";
 import { renderLabelSvg, renderLabelsHtml } from "./shared/label/label-svg";
-import type { LabelsHtmlOptions, LabelSvg } from "./shared/label/label-svg";
+import type {
+  LabelsHtmlOptions,
+  LabelSvg,
+  LabelSvgOptions,
+} from "./shared/label/label-svg";
 import { layoutLabel } from "./shared/label/layout-label";
 import type { LabelLayout, LayoutOptions } from "./shared/label/layout-label";
 import {
@@ -131,6 +135,7 @@ import type {
 import { measureText, wrapLabelText } from "./shared/label/text-metrics";
 import type {
   MeasureTextOptions,
+  TextFont,
   WrapLabelTextOptions,
   WrappedText,
 } from "./shared/label/text-metrics";
@@ -334,6 +339,7 @@ export type {
   LabelStock,
   LabelStockId,
   LabelSvg,
+  LabelSvgOptions,
   LabelTarget,
   LabelTemplate,
   LabelWarning,
@@ -380,6 +386,7 @@ export type {
   StockLabelOptions,
   Symbology,
   TextAlign,
+  TextFont,
   TextItem,
   TextSize,
   ThermalOptions,

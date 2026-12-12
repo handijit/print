@@ -18,8 +18,9 @@ history on the program's SQLite database. **The look is the corporate theme's**
 (`@handijitcom/document-theme`): label sizes, margins and gap, the page classes, the faces and
 the print window's stylesheet; the package defines no look of its own.
 
-- **No runtime dependencies; peers by entry.** `@handijitcom/document-theme` (sizes and
-  classes) for every entry, `@handijitcom/ui` for the stylesheet the node entry reads, and
+- **No runtime dependencies; peers by entry.** `@handijitcom/document-theme` (sizes, classes
+  and page rules) for every entry, `@handijitcom/barcode` (the Code 128 and GS1-128 encoder)
+  for the pure entry, `@handijitcom/ui` for the stylesheet the node entry reads, and
   `@handijitcom/data` (optional) for the sqlite entry. The Electron entry takes a
   `BrowserWindow` factory instead of importing `electron`.
 - **Four entries by environment**: `@handijitcom/print` (pure: a page, a worker, Node or
@@ -32,12 +33,13 @@ the print window's stylesheet; the package defines no look of its own.
   their placement with every block's syndromes checked.
 - **Same output as `@handijit/print` 0.3.2**: 21,518 random calls (encoders, GS1 parsing, label
   layout, SVG, ZPL, TSPL, EPL, ESC/POS, links) and 48 SQLite store scenarios (1,920 calls) gave
-  the same results; the differences are the deliberate ones listed under
-  [Migrating](#migrating-from-handijitprint-03).
+  the same results in 1.0; the differences are the deliberate ones listed under
+  [Migrating](#migrating-from-handijitprint-03). Since 1.1, Code 128 may pick other equally short
+  symbols and SVG, HTML and form text wraps by Inter's widths ([CHANGELOG](./CHANGELOG.md)).
 - **One schema step**: `print_printer` and `print_job` are auxiliary tables with the `print_`
   prefix; refusals are `@handijitcom/data` `ServiceError`s with the ORTAK §10 codes.
-- **250 tests, 100 % coverage** of statements, branches, functions and lines.
-- **Size**: 47.9 kB gzip for the pure entry (unminified ESM; a bundler drops what a program
+- **265 tests, 100 % coverage** of statements, branches, functions and lines.
+- **Size**: 47.3 kB gzip for the pure entry (unminified ESM; a bundler drops what a program
   does not import), 1.9 kB for `node`, 3.5 kB for `electron`, 9.4 kB for `sqlite`.
 
 ## Table of contents
@@ -60,27 +62,28 @@ the print window's stylesheet; the package defines no look of its own.
 ## Requirements
 
 - Node.js 24 or later (the `engines` floor), or any evergreen browser for the pure entry.
-- `@handijitcom/document-theme` 1.x and `@handijitcom/ui` 3.20 or later (peers): the sizes and
-  classes, and the stylesheet a print window inlines.
+- `@handijitcom/document-theme` 1.1 or later, `@handijitcom/barcode` 1.1 or later and
+  `@handijitcom/ui` 3.20 or later (peers): the sizes, classes and page rules, the Code 128 and
+  GS1-128 encoder, and the stylesheet a print window inlines.
 - `@handijitcom/print/electron` runs in Electron's main process.
 - `@handijitcom/print/sqlite` needs `@handijitcom/data` 2.x (an optional peer, with its own peers
   `@handijitcom/decimal` and `@handijitcom/tr`) and a connection such as Node's `node:sqlite`.
 
-| Entry                         | Peers it needs                                   |
-| ----------------------------- | ------------------------------------------------ |
-| `@handijitcom/print`          | `@handijitcom/document-theme`                    |
-| `@handijitcom/print/node`     | `@handijitcom/document-theme`, `@handijitcom/ui` |
-| `@handijitcom/print/electron` | `@handijitcom/document-theme`                    |
-| `@handijitcom/print/sqlite`   | `@handijitcom/data` (and its peers)              |
+| Entry                         | Peers it needs                                        |
+| ----------------------------- | ----------------------------------------------------- |
+| `@handijitcom/print`          | `@handijitcom/document-theme`, `@handijitcom/barcode` |
+| `@handijitcom/print/node`     | `@handijitcom/document-theme`, `@handijitcom/ui`      |
+| `@handijitcom/print/electron` | `@handijitcom/document-theme`                         |
+| `@handijitcom/print/sqlite`   | `@handijitcom/data` (and its peers)                   |
 
 ## Installation
 
 ```sh
-npm install @handijitcom/print @handijitcom/document-theme @handijitcom/ui
+npm install @handijitcom/print @handijitcom/document-theme @handijitcom/barcode @handijitcom/ui
 # or
-yarn add @handijitcom/print @handijitcom/document-theme @handijitcom/ui
+yarn add @handijitcom/print @handijitcom/document-theme @handijitcom/barcode @handijitcom/ui
 # or
-pnpm add @handijitcom/print @handijitcom/document-theme @handijitcom/ui
+pnpm add @handijitcom/print @handijitcom/document-theme @handijitcom/barcode @handijitcom/ui
 ```
 
 ## Quick start
@@ -272,8 +275,8 @@ with `gs1: true` take the bracketed form, `(01){gtin}(10){lot}(17){expiry}`.
 
 | Export                                   | Signature                                                                     | Notes                                                                                                                                                                                     |
 | ---------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `layoutLabel`                            | `(template, data, options?: { dpi? }) => { primitives, warnings }`            | The one layout pass. With `dpi`, positions and modules snap to printer dots.                                                                                                              |
-| `renderLabelSvg`                         | `(template, data, options?) => { svg, warnings }`                             | An SVG sized in millimetres.                                                                                                                                                              |
+| `layoutLabel`                            | `(template, data, options?: { dpi?, font? }) => { primitives, warnings }`     | The one layout pass. With `dpi`, positions and modules snap to printer dots; `font` (`"printer"`, default, or `"inter"`) is the face text wraps in.                                       |
+| `renderLabelSvg`                         | `(template, data, options?: { dpi? }) => { svg, warnings }`                   | An SVG sized in millimetres; text wraps by Inter's widths, the face it is drawn in.                                                                                                       |
 | `renderLabelsHtml`                       | `(template, pages, { css, dpi? }) => string`                                  | One themed page per copy at the label's size, no script: for `printHtmlToPdf` / `printHtmlSilently`.                                                                                      |
 | `renderZpl`                              | `(template, pages, { dpi, method? }) => string`                               | ZPL II, one `^XA…^XZ` per distinct label, `^CI28` (UTF-8); `method` writes `^MTT` / `^MTD`.                                                                                               |
 | `renderTspl`                             | `(template, pages, { dpi, gapMm?, direction?, method? }) => string`           | TSPL, `CODEPAGE UTF-8`, CR LF line ends; `method` writes `SET RIBBON ON` / `OFF`.                                                                                                         |
@@ -283,7 +286,7 @@ with `gs1: true` take the bracketed form, `(01){gtin}(10){lot}(17){expiry}`.
 | `stockLabelTemplate`                     | `(paper, stockId, { secondQr? }) => LabelTemplate`                            | A starter on `label-40x30`, `label-60x40` or `label-100x50` (the theme's `PAPERS`), inside the theme's margins: `{title}`, a QR of `{qr}`, `{note}` or a second QR of `{link}`, `{code}`. |
 | `numberedLabelPages`                     | `({ count, start, field?, digits?, prefix?, data?, copies? }) => LabelPage[]` | A numbered set (a piece's tags), up to `MAX_NUMBERED_LABELS` (10 000).                                                                                                                    |
 | `templateFields`, `fieldsOf`, `bindText` |                                                                               | Which fields a template binds; filling them.                                                                                                                                              |
-| `measureText`, `wrapLabelText`           |                                                                               | Helvetica/Arial metrics and wrapping, in millimetres (what thermal output is laid out with).                                                                                              |
+| `measureText`, `wrapLabelText`           |                                                                               | Metrics and wrapping in millimetres; `font: "printer"` (default, Helvetica/Arial: ZPL, TSPL, EPL) or `"inter"` (the theme's body face: SVG, HTML, PDF).                                   |
 | `zplFieldData`, `tsplString`             |                                                                               | Escaping for raw commands of your own.                                                                                                                                                    |
 | `MM_PER_INCH`, `POINT_IN_MM`             |                                                                               | Units.                                                                                                                                                                                    |
 
@@ -314,12 +317,15 @@ A print window loads a `data:` document and nothing else, so its stylesheet is i
 once at start with `readDocumentCss()` (about 0.5 MB, most of it the three corporate faces) and
 pass the string as `css` to `renderLabelsHtml`, `renderFormPage` and a page printer's
 `labelTargetOf(printer, { css })`. The HTML is `<html lang="tr">` with the stylesheet and the
-page box (`@page { size: <template>; margin: 0 }`: items are placed in millimetres from the
-paper's edge) in one `<style>`; the body carries the theme's paper classes when the template's
+page box (the theme's `pageStyle({ widthMm, heightMm })`, `@page{size:<template>;margin:0;}`:
+items are placed in millimetres from the paper's edge) in one `<style>`; the body carries the theme's paper classes when the template's
 size is one of `PAPERS` (`hd-doc hd-doc--label hd-doc--label-40x30`, `hd-doc hd-doc--a4`), else
 `hd-doc`; each label is an `hd-sheet` (a new page) holding an `hd-code` drawing. Label text is
 drawn in the theme's body face and barcode digits in its mono face (`var(--hd-font-body)`,
-`var(--hd-font-mono)`), with a generic fallback in a standalone SVG.
+`var(--hd-font-mono)`), with a generic fallback in a standalone SVG. SVG, HTML and form pages
+wrap text by Inter's advance widths (`scripts/inter-metrics.mjs` derives them from
+`@handijitcom/ui`'s font files), so a line fits its box in the preview; ZPL, TSPL and EPL wrap by
+the printers' Helvetica-like widths, so their line breaks can differ.
 
 ### Pre-printed forms: cheques and notes (`@handijitcom/print`)
 
@@ -789,8 +795,8 @@ Measured by `npm run size` (unminified, with source maps beside):
 
 | File                 | Raw       | Gzip     | Brotli   |
 | -------------------- | --------- | -------- | -------- |
-| `build/index.mjs`    | 165.03 kB | 47.85 kB | 40.31 kB |
-| `build/index.cjs`    | 166.96 kB | 48.11 kB | 40.49 kB |
+| `build/index.mjs`    | 161.89 kB | 47.27 kB | 39.72 kB |
+| `build/index.cjs`    | 163.77 kB | 47.51 kB | 39.94 kB |
 | `build/node.mjs`     | 4.47 kB   | 1.88 kB  | 1.59 kB  |
 | `build/node.cjs`     | 4.91 kB   | 2.03 kB  | 1.74 kB  |
 | `build/electron.mjs` | 9.75 kB   | 3.46 kB  | 2.94 kB  |
@@ -870,7 +876,7 @@ npm install
 npm run verify # lint, architecture, typecheck, tests (100 % coverage), build, build checks, size, package lint, tarball smoke test
 ```
 
-250 tests, 100 % coverage of statements, branches, functions and lines. Tool settings come
+265 tests, 100 % coverage of statements, branches, functions and lines. Tool settings come
 from `@handijitcom/config` (library preset, four layers: `index`, `node`, `electron`, `sqlite`).
 `__tests__/fixtures/datamatrix-archive.json` holds hashes of the Data Matrix symbols
 `@handijit/print` 0.3.2 drew (they matched bwip-js); change it only for a deliberate change of

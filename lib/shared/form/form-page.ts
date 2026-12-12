@@ -67,7 +67,8 @@ const renderFormPage = (
       ? template
       : offsetTemplate(template, options.offsets);
   const layout = options.dpi === undefined ? {} : { dpi: options.dpi };
-  const { warnings } = layoutLabel(form, data, layout);
+  // The page is drawn in the theme's body face, so its warnings come from the same line breaks.
+  const { warnings } = layoutLabel(form, data, { ...layout, font: "inter" });
   const { sheet } = options;
   if (sheet !== undefined && !fitsOn(template, sheet)) {
     throw new RangeError("renderFormPage: the form does not fit on the sheet");

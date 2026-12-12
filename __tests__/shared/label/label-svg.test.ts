@@ -107,6 +107,19 @@ describe("renderLabelSvg", () => {
   });
 });
 
+describe("renderLabelSvg in Inter", () => {
+  test("should wrap in the theme's body face, not the printer's", () => {
+    const template: LabelTemplate = {
+      widthMm: 40,
+      heightMm: 30,
+      items: [text({ text: "aaaa", width: 7.8, height: 20, maxLines: 3 })],
+    };
+    const { svg } = renderLabelSvg(template, {}, { font: "printer" } as never);
+    expect(svg).toContain(">aaa</text>");
+    expect(svg).toContain(">a</text>");
+  });
+});
+
 describe("renderLabelsHtml", () => {
   const CSS = ".hd-doc{color:black}";
 
@@ -124,7 +137,7 @@ describe("renderLabelsHtml", () => {
     expect(html.startsWith('<!doctype html><html lang="tr">')).toBe(true);
     // The stylesheet first, then the page box of the absolute layout.
     expect(html).toContain(
-      "<style>.hd-doc{color:black}@page{size:40mm 30mm;margin:0}</style>"
+      "<style>.hd-doc{color:black}@page{size:40mm 30mm;margin:0;}</style>"
     );
     // A size the theme names carries its paper's classes.
     expect(html).toContain(
@@ -145,7 +158,7 @@ describe("renderLabelsHtml", () => {
       { css: "", dpi: 203 }
     );
     expect(html).toContain('<body class="hd-doc">');
-    expect(html).toContain("@page{size:58mm 40mm;margin:0}");
+    expect(html).toContain("@page{size:58mm 40mm;margin:0;}");
     // A sheet the theme names gets its classes too.
     expect(
       renderLabelsHtml({ widthMm: 210, heightMm: 297, items: [] }, [], {

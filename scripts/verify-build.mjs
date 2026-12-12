@@ -7,8 +7,9 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 const THEME = "@handijitcom/document-theme";
+const BARCODE = "@handijitcom/barcode";
 const ALLOWED = {
-  index: [THEME],
+  index: [THEME, BARCODE],
   node: ["node:*", "@handijitcom/print"],
   sqlite: [
     "@handijitcom/data",

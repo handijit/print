@@ -45,7 +45,7 @@ describe("SVG and HTML in a browser", () => {
 
   test("should write one .hd-sheet element per copy, under the theme's root", () => {
     const html = renderLabelsHtml(SHELF, [{ data: DATA, copies: 3 }], {
-      css: ".hd-doc{margin:0}",
+      css: ".hd-doc{margin:0;}",
     });
     const document = new DOMParser().parseFromString(html, "text/html");
     expect(

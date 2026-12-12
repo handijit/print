@@ -1,3 +1,5 @@
+import { encodeGs1128 as gs1128Widths } from "@handijitcom/barcode";
+
 import type { LinearBarcode } from "../../types/barcode";
 import type { Gs1Input } from "../gs1/element-string";
 import {
@@ -6,9 +8,9 @@ import {
   elementString,
 } from "../gs1/element-string";
 import { BarcodeError } from "./barcode-error";
-import { code128Modules, code128Values } from "./code128";
+import { widthsToModules } from "./code128";
 
-/** Stands for FNC1 while the symbol is built; GS is what a scanner sends for it. */
+/** What a scanner sends for FNC1; `@handijitcom/barcode` encodes it as FNC1. */
 const GS = "\x1D";
 /** GS1 General Specifications 5.4.1: at most 48 data characters, separators included. */
 const MAX_CHARACTERS = 48;
@@ -33,7 +35,7 @@ const encodeGs1128 = (input: Gs1Input): LinearBarcode => {
   return {
     symbology: "gs1-128",
     data,
-    modules: code128Modules(code128Values(`${GS}${data}`, GS)),
+    modules: widthsToModules(gs1128Widths(data)),
     quietZone: 10,
     guards: [],
     bearer: false,

@@ -29,6 +29,51 @@ describe("measureText", () => {
   });
 });
 
+describe("measureText in Inter", () => {
+  test("should measure with Inter's advance widths", () => {
+    const inter = { font: "inter" } as const;
+    expect(measureText("a", 10, inter)).toBeCloseTo(5.62);
+    expect(measureText("M", 10, inter)).toBeCloseTo(9.03);
+    expect(measureText("ı", 10, inter)).toBeCloseTo(2.42);
+    expect(measureText("₺", 10, inter)).toBeCloseTo(5.94);
+    expect(measureText("a", 10, { font: "inter", bold: true })).toBeCloseTo(
+      5.81
+    );
+    expect(measureText("", 10, inter)).toBe(0);
+  });
+
+  test("should measure accented letters by their base letter", () => {
+    const inter = { font: "inter" } as const;
+    expect(measureText("Ş", 10, inter)).toBe(measureText("S", 10, inter));
+    expect(measureText("İ", 10, inter)).toBe(measureText("I", 10, inter));
+    expect(measureText("é", 10, inter)).toBe(measureText("e", 10, inter));
+  });
+
+  test("should measure an unknown character as an M", () => {
+    const inter = { font: "inter" } as const;
+    expect(measureText("漢", 10, inter)).toBe(measureText("M", 10, inter));
+    expect(measureText("😀", 10, { font: "inter", bold: true })).toBe(
+      measureText("M", 10, { font: "inter", bold: true })
+    );
+  });
+
+  test("should wrap by the face measured", () => {
+    // 21.6 mm in the printer's widths, 22.48 mm in Inter's.
+    expect(wrap("aaaa aa", 22, 10, 2).lines).toEqual(["aaaa", "aa"]);
+    expect(
+      wrapLabelText("aaaa", { width: 22, fontSize: 10, maxLines: 2 }).lines
+    ).toEqual(["aaaa"]);
+    expect(
+      wrapLabelText("aaaa", {
+        width: 22,
+        fontSize: 10,
+        maxLines: 2,
+        font: "inter",
+      }).lines
+    ).toEqual(["aaa", "a"]);
+  });
+});
+
 describe("wrapLabelText", () => {
   test("should keep a text that fits on one line", () => {
     expect(wrap("kısa", 50, 3, 2)).toEqual({

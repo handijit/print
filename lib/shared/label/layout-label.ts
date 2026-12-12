@@ -16,6 +16,7 @@ import {
   linearRects,
 } from "../render/barcode-layout";
 import { bindText } from "./bindings";
+import type { TextFont } from "./text-metrics";
 import { wrapLabelText } from "./text-metrics";
 import { MM_PER_INCH, POINT_IN_MM } from "./units.constants";
 
@@ -23,6 +24,11 @@ import { MM_PER_INCH, POINT_IN_MM } from "./units.constants";
 type LayoutOptions = {
   /** Printer resolution: positions and module widths snap to its dots. None by default. */
   dpi?: number;
+  /**
+   * The face text is wrapped in: `"printer"` (default) for ZPL, TSPL and EPL, `"inter"` for what
+   * `renderLabelSvg`, `renderLabelsHtml` and `renderFormPage` draw (they set it themselves).
+   */
+  font?: TextFont;
 };
 
 /** A laid-out label: its primitives and what did not come out as designed. */
@@ -41,9 +47,9 @@ const IMAGE_SOURCE =
 
 /**
  * A template and one row of data as drawing primitives in millimetres, with what went wrong.
- * Every renderer (SVG, HTML, ZPL, TSPL) translates the same primitives, so the preview is what
- * the printer prints. A value a barcode cannot carry becomes an `INVALID_VALUE` warning; any
- * other error is not swallowed.
+ * Every renderer (SVG, HTML, ZPL, TSPL, EPL) translates the same primitives; only the text's
+ * line breaks follow the face it is drawn in (`options.font`). A value a barcode cannot carry
+ * becomes an `INVALID_VALUE` warning; any other error is not swallowed.
  */
 const layoutLabel = (
   template: LabelTemplate,
@@ -100,6 +106,7 @@ const layoutLabel = (
             fontSize,
             maxLines: Math.min(item.maxLines, fitLines),
             bold: item.bold,
+            font: options.font,
           }
         );
         if (isTruncated) warn(item.id, "TEXT_TRUNCATED");

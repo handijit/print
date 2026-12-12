@@ -6,6 +6,26 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+### Changed
+
+- Code 128 and GS1-128 symbols come from `@handijitcom/barcode` 1.1 (a new peer); the package's
+  own Code 128 encoder is gone. A symbol is never longer than before, but where two encodings
+  are equally short the subsets, and so the bars, may differ (set C is now preferred on a tie).
+  Every symbol still reads back to the same data, and GS1-128 still parses with `parseGs1`.
+- `renderLabelsHtml` and `renderFormPage` take the page rule from `@handijitcom/document-theme`
+  1.1's `pageStyle` (edge to edge): `@page{size:…;margin:0;}`. A template side outside
+  0–5000 mm is refused there with a `RangeError`.
+- `renderLabelSvg`, `renderLabelsHtml` and `renderFormPage` wrap label text by Inter's widths, the
+  theme's body face the text is drawn in, so it no longer overflows its box in the preview. ZPL,
+  TSPL and EPL keep the printers' Helvetica-like widths.
+
+### Added
+
+- `measureText`, `wrapLabelText` and `layoutLabel` take `font: "printer" | "inter"` (default
+  `"printer"`); the `TextFont` and `LabelSvgOptions` types.
+
 ## [1.0.0] - 2026-12-12
 
 `@handijit/print` 0.3.2 rebuilt as `@handijitcom/print`. Encoders, GS1 parsing, label layout,

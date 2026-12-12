@@ -1,4 +1,4 @@
-import { PAPERS } from "@handijitcom/document-theme";
+import { PAPERS, pageStyle } from "@handijitcom/document-theme";
 
 import type {
   LabelData,
@@ -27,8 +27,11 @@ type LabelSvg = {
   warnings: LabelWarning[];
 };
 
+/** Options of `renderLabelSvg`: the layout's, less the face, which is the theme's body face. */
+type LabelSvgOptions = Omit<LayoutOptions, "font">;
+
 /** Options of `renderLabelsHtml`. */
-type LabelsHtmlOptions = LayoutOptions & {
+type LabelsHtmlOptions = LabelSvgOptions & {
   /**
    * The document stylesheet the print window needs, inlined into the page: `@handijitcom/ui`'s
    * `tokens.css` and `fonts.css` (fonts as `data:` URLs) and `@handijitcom/document-theme`'s
@@ -90,24 +93,24 @@ const svgPrimitive = (primitive: Primitive): string => {
   }
 };
 
-/** One label as an SVG document sized in millimetres (screen preview, file, PDF). */
+/**
+ * One label as an SVG document sized in millimetres (screen preview, file, PDF). Text wraps by
+ * Inter's widths, the theme's body face it is drawn in.
+ */
 const renderLabelSvg = (
   template: LabelTemplate,
   data: LabelData,
-  options: LayoutOptions = {}
+  options: LabelSvgOptions = {}
 ): LabelSvg => {
-  const { primitives, warnings } = layoutLabel(template, data, options);
+  const { primitives, warnings } = layoutLabel(template, data, {
+    ...options,
+    font: "inter",
+  });
   const width = fmt(template.widthMm);
   const height = fmt(template.heightMm);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}" ${BODY_FONT} fill="#000"><rect width="${width}" height="${height}" fill="#fff"/>${primitives.map(svgPrimitive).join("")}</svg>`;
   return { svg, warnings };
 };
-
-// The page box of an absolute layout: the template's items are placed in millimetres from the
-// paper's edge (inside the theme's margins when the template is the theme's, as
-// `stockLabelTemplate` draws), so the page is the paper with no margin of its own.
-const pageRule = (width: string, height: string): string =>
-  `@page{size:${width} ${height};margin:0}`;
 
 // The theme's classes for the paper the template is drawn on: a size the theme names gets its
 // paper's classes (`hd-doc hd-doc--label hd-doc--label-40x30`); any other is a plain document.
@@ -118,7 +121,8 @@ const rootClass = (template: LabelTemplate): string =>
   )?.className ?? "hd-doc";
 
 /**
- * Labels as one HTML document, one label per page at the label's own size: what Electron's
+ * Labels as one HTML document, one label per page at the label's own size (the theme's
+ * edge-to-edge `pageStyle`: items are placed in millimetres from the paper's edge): what Electron's
  * `printToPDF` and a silent `print` to a driver printer take (see `@handijitcom/print/electron`).
  * Its look is `@handijitcom/document-theme`'s: `options.css` (the stylesheet the print window
  * loads no other way) inlined, the root carries the theme's paper classes and each label is an
@@ -148,12 +152,10 @@ const renderLabelsHtml = (
       );
     })
     .join("");
-  const width = `${fmt(template.widthMm)}mm`;
-  const height = `${fmt(template.heightMm)}mm`;
   // A closing tag inside the stylesheet would end the <style> element early.
   const style = css.replace(/<\/style/gi, "<\\/style");
-  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>${style}${pageRule(width, height)}</style></head><body class="${rootClass(template)}">${body}</body></html>`;
+  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><style>${style}${pageStyle({ widthMm: template.widthMm, heightMm: template.heightMm })}</style></head><body class="${rootClass(template)}">${body}</body></html>`;
 };
 
-export type { LabelsHtmlOptions, LabelSvg };
+export type { LabelsHtmlOptions, LabelSvg, LabelSvgOptions };
 export { renderLabelSvg, renderLabelsHtml };

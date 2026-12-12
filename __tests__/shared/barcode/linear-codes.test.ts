@@ -2,9 +2,8 @@ import { describe, expect, test } from "vitest";
 
 import { BarcodeError } from "../../../lib/shared/barcode/barcode-error";
 import {
-  CODE128_PATTERNS,
-  code128Values,
   encodeCode128,
+  widthsToModules,
 } from "../../../lib/shared/barcode/code128";
 import { encodeEan13, encodeEan8 } from "../../../lib/shared/barcode/ean";
 import {
@@ -12,6 +11,7 @@ import {
   gtin14FromGtin,
   isValidGs1,
 } from "../../../lib/shared/barcode/gs1";
+import { readCode128 } from "../../support/read-code128";
 import { encodeItf14 } from "../../../lib/shared/barcode/itf14";
 import {
   detectSymbology,
@@ -258,69 +258,20 @@ describe("ITF-14", () => {
 });
 
 describe("Code 128", () => {
-  /** Reads a symbol back to values with the pattern table, and the values back to text. */
-  const readCode128 = (modules: string): { values: number[]; text: string } => {
-    const toModules = (widths: string): string =>
-      [...widths]
-        .map((width, i) => (i % 2 === 0 ? "1" : "0").repeat(Number(width)))
-        .join("");
-    const table = CODE128_PATTERNS.slice(0, 106).map(toModules);
-    expect(modules.slice(-13)).toBe(toModules("2331112"));
-    const symbols: number[] = [];
-    for (let offset = 0; offset < modules.length - 13; offset += 11) {
-      symbols.push(table.indexOf(modules.slice(offset, offset + 11)));
-    }
-    const checksum = symbols.pop() ?? -1;
-    const expected =
-      symbols.reduce((sum, value, i) => sum + value * Math.max(1, i), 0) % 103;
-    expect(checksum).toBe(expected);
-    let subset = symbols[0] === 103 ? "A" : symbols[0] === 104 ? "B" : "C";
-    let text = "";
-    let shift = false;
-    for (const value of symbols.slice(1)) {
-      const current = shift ? (subset === "A" ? "B" : "A") : subset;
-      shift = false;
-      if (current === "C" && value < 100)
-        text += String(value).padStart(2, "0");
-      else if (value === 98 && current !== "C") shift = true;
-      else if (value === 99) subset = "C";
-      else if (value === 100) subset = "B";
-      else if (value === 101) subset = "A";
-      else if (current === "A") {
-        text += String.fromCharCode(value < 64 ? value + 32 : value - 64);
-      } else text += String.fromCharCode(value + 32);
-    }
-    return { values: symbols, text };
-  };
+  /** Symbols in a symbol: start, data and check of 11 modules each, then the 13-module stop. */
+  const symbolCount = (modules: string): number => (modules.length - 13) / 11;
 
-  test("should hold a well-formed pattern table", () => {
-    expect(CODE128_PATTERNS).toHaveLength(107);
-    const seen = new Set<string>();
-    CODE128_PATTERNS.forEach((pattern, value) => {
-      const widths = [...pattern].map(Number);
-      const sum = widths.reduce((total, width) => total + width, 0);
-      expect(sum).toBe(value === 106 ? 13 : 11);
-      const bars = widths
-        .filter((_, i) => i % 2 === 0)
-        .reduce((total, width) => total + width, 0);
-      expect(bars % 2).toBe(0);
-      seen.add(pattern);
-    });
-    expect(seen.size).toBe(107);
-    // Values printed in ISO/IEC 15417: 0 (space), start A/B/C and stop.
-    expect(CODE128_PATTERNS[0]).toBe("212222");
-    expect(CODE128_PATTERNS[103]).toBe("211412");
-    expect(CODE128_PATTERNS[104]).toBe("211214");
-    expect(CODE128_PATTERNS[105]).toBe("211232");
+  test("should turn module widths into modules, bars first", () => {
+    expect(widthsToModules([2, 1, 1, 4, 1, 2])).toBe("11010000100");
+    expect(widthsToModules([])).toBe("");
   });
 
   test("should encode HANDIJIT-001 in subset B with checksum 43", () => {
     const code = encodeCode128("HANDIJIT-001");
-    const read = readCode128(code.modules);
-    expect(read.values).toEqual([
-      104, 40, 33, 46, 36, 41, 42, 41, 52, 13, 16, 16, 17,
-    ]);
-    expect(read.text).toBe("HANDIJIT-001");
+    expect(readCode128(code.modules)).toEqual({
+      text: "HANDIJIT-001",
+      gs1: false,
+    });
     expect(code.modules).toHaveLength(14 * 11 + 13);
     expect(code.modules.slice(0, 11)).toBe("11010010000");
     // Checksum 43 = pattern 112331.
@@ -328,20 +279,23 @@ describe("Code 128", () => {
     expect(code.modules.endsWith("1100011101011")).toBe(true);
   });
 
-  test("should choose subsets for the shortest symbol", () => {
-    expect(code128Values("12345678")).toEqual([105, 12, 34, 56, 78]);
-    expect(code128Values("AB1234")).toEqual([104, 33, 34, 99, 12, 34]);
-    expect(code128Values("X12345")).toEqual([104, 56, 17, 99, 23, 45]);
-    expect(code128Values("123")).toEqual([104, 17, 18, 19]);
-    expect(code128Values("abc\n")).toEqual([104, 65, 66, 67, 98, 74]);
-    expect(code128Values("\t\nA")).toEqual([103, 73, 74, 33]);
-    expect(code128Values("\t\nabc")).toEqual([103, 73, 74, 100, 65, 66, 67]);
-    // Ties keep subset B and shift for the one character outside it.
-    expect(code128Values("\ta")).toEqual([104, 98, 73, 65]);
-    expect(code128Values("\u0000\u007f")).toEqual([104, 98, 64, 95]);
-    expect(code128Values("1234a5678")).toEqual([
-      105, 12, 34, 100, 65, 99, 56, 78,
-    ]);
+  // @handijitcom/barcode plans the subsets; equally short plans may pick other symbols than
+  // 1.0.0 did, never more of them.
+  test.each([
+    ["12345678", 6],
+    ["AB1234", 7],
+    ["X12345", 7],
+    ["123", 5],
+    ["abc\n", 7],
+    ["\t\nA", 5],
+    ["\t\nabc", 8],
+    ["\ta", 5],
+    ["\u0000\u007f", 5],
+    ["1234a5678", 9],
+  ])("should encode %j in the fewest symbols (%i)", (text, count) => {
+    const { modules } = encodeCode128(text);
+    expect(symbolCount(modules)).toBe(count);
+    expect(readCode128(modules).text).toBe(text);
   });
 
   test("should round-trip mixed text", () => {
@@ -353,8 +307,12 @@ describe("Code 128", () => {
       "URUN 12345 x",
       "~!@#$%^&*()_+{}|",
       "\u0000\u007f",
+      "A\x1DB",
     ]) {
-      expect(readCode128(encodeCode128(text).modules).text).toBe(text);
+      expect(readCode128(encodeCode128(text).modules)).toEqual({
+        text,
+        gs1: false,
+      });
     }
   });
 
