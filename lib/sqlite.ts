@@ -20,6 +20,7 @@ import type {
 import { PrintStoreError } from "./sqlite/print-store-error";
 import type { PrintStoreErrorCode } from "./sqlite/print-store-error";
 import {
+  PRINT_MODULE,
   migratePrintSchema,
   PRINT_SCHEMA_V1_SQL,
   PRINT_SCHEMA_VERSION,
@@ -29,6 +30,7 @@ import type { MigratePrintOptions } from "./sqlite/schema";
 import { PRINT_TABLES } from "./sqlite/tables";
 
 export {
+  PRINT_MODULE,
   createPrintQueue,
   createPrintStore,
   migratePrintSchema,

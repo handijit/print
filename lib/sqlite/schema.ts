@@ -1,6 +1,8 @@
 import { migrateModule, moduleSchemaVersion } from "@handijitcom/data/sqlite";
 import type { SqlConnection, Transaction } from "@handijitcom/data/sqlite";
 
+import { PRINT_TABLES } from "./tables";
+
 /** The module's short name (ORTAK §2): its tables are `print_…`, its version `print_schema`. */
 const NAME = "print";
 
@@ -111,8 +113,23 @@ const migratePrintSchema = (
 const printSchemaVersion = (db: SqlConnection): number =>
   moduleSchemaVersion(db, NAME);
 
+/**
+ * The module as an engine's migration chain takes it (`@handijitcom/engine-kit`'s
+ * `defineEngineModule`, ORTAK §8): every engine declares it from here, so its name, layer, tables
+ * and steps never drift between engines. It references no other module's tables (`after` is
+ * empty).
+ */
+const PRINT_MODULE = Object.freeze({
+  name: "print",
+  layer: "infrastructure",
+  tables: Object.freeze(Object.values(PRINT_TABLES)),
+  steps: STEPS,
+  after: Object.freeze([]),
+} as const);
+
 export type { MigratePrintOptions };
 export {
+  PRINT_MODULE,
   migratePrintSchema,
   PRINT_SCHEMA_V1_SQL,
   PRINT_SCHEMA_VERSION,

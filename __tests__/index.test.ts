@@ -107,6 +107,7 @@ describe("the public API", () => {
 
   test("sentinel: the sqlite entry should export exactly its documented names", () => {
     expect(names(sqlite)).toEqual([
+      "PRINT_MODULE",
       "PRINT_SCHEMA_V1_SQL",
       "PRINT_SCHEMA_VERSION",
       "PRINT_TABLES",

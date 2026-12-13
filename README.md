@@ -621,6 +621,10 @@ const queue = createPrintQueue(store, async (printer, payload) => {
 await queue.drain();
 ```
 
+For an engine's migration chain, `PRINT_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `print`, layer `infrastructure`, its
+tables and steps, nothing before it but `data` and `enginekit`.
+
 The store runs where the database is open; in a program whose data process is not the main
 process, the sender crosses to the main process for driver printers.
 
