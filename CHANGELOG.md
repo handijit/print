@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-18
+
+### Changed
+
+- Accepts `@handijitcom/barcode` 2 (its encoders are unchanged); tests run against it. Peer:
+  `@handijitcom/barcode` `^1.1.0 || ^2.0.0`.
+
 ## [1.3.0] - 2026-12-15
 
 ### Changed
