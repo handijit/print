@@ -43,7 +43,7 @@ const internationalDigits = (
     digits = `${countryCode}${compact.slice(1)}`;
   } else if (/^[1-9]\d*$/.test(compact)) {
     const { countryCode } = options;
-    // A number typed in by hand (a cabin label's line, E20) without its leading 0 would
+    // A number typed in by hand (a cabin label's line) without its leading 0 would
     // otherwise go to another country and be printed for good.
     if (
       countryCode !== undefined &&

@@ -88,7 +88,7 @@ describe("GS1 dates", () => {
 });
 
 describe("parseGs1", () => {
-  test("should read the SKT acceptance code K5 in its bracketed form", () => {
+  test("should read a use-by (SKT) code in its bracketed form", () => {
     expect(data("(01)08690001000011(10)L24A(11)260101(17)270101")).toEqual({
       form: "bracketed",
       elements: [
