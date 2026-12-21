@@ -822,12 +822,12 @@ Measured by `npm run size` (unminified, with source maps beside):
 | `build/sqlite.mjs`   | 33.93 kB  | 9.63 kB  | 8.37 kB  |
 | `build/sqlite.cjs`   | 34.15 kB  | 9.65 kB  | 8.40 kB  |
 
-| Entry                         | ESM                  | CJS       | Types    |
-| ----------------------------- | -------------------- | --------- | -------- |
-| `@handijitcom/print`          | `build/index.mjs`    | 162.57 kB | 47.51 kB | 39.98 kB |
-| `@handijitcom/print/node`     | `build/node.mjs`     | 4.47 kB   | 1.88 kB  | 1.59 kB  |
-| `@handijitcom/print/electron` | `build/electron.mjs` | 9.75 kB   | 3.46 kB  | 2.94 kB  |
-| `@handijitcom/print/sqlite`   | `build/sqlite.mjs`   | 33.93 kB  | 9.63 kB  | 8.37 kB  |
+| Entry                         | ESM                  | CJS                  | Types                            |
+| ----------------------------- | -------------------- | -------------------- | -------------------------------- |
+| `@handijitcom/print`          | `build/index.mjs`    | `build/index.cjs`    | `build/index.d.mts` / `.d.ts`    |
+| `@handijitcom/print/node`     | `build/node.mjs`     | `build/node.cjs`     | `build/node.d.mts` / `.d.ts`     |
+| `@handijitcom/print/electron` | `build/electron.mjs` | `build/electron.cjs` | `build/electron.d.mts` / `.d.ts` |
+| `@handijitcom/print/sqlite`   | `build/sqlite.mjs`   | `build/sqlite.cjs`   | `build/sqlite.d.mts` / `.d.ts`   |
 
 There is no `<script>` (UMD) build: the package is for programs with a bundler.
 
