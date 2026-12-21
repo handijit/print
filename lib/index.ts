@@ -108,6 +108,7 @@ import type {
   ParseGs1Result,
 } from "./shared/gs1/parse-gs1";
 import { bindText, fieldsOf, templateFields } from "./shared/label/bindings";
+import { documentFontCss } from "./shared/label/document-font-css";
 import { renderEpl } from "./shared/label/epl";
 import type { EplOptions } from "./shared/label/epl";
 import { renderLabelPayload } from "./shared/label/label-payload";
@@ -227,6 +228,7 @@ export {
   compactWords,
   dataMatrixSvgElements,
   detectSymbology,
+  documentFontCss,
   encodeCode128,
   encodeCodePageText,
   encodeDataMatrix,

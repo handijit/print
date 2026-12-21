@@ -30,6 +30,7 @@ describe("the public API", () => {
       "compactWords",
       "dataMatrixSvgElements",
       "detectSymbology",
+      "documentFontCss",
       "encodeCode128",
       "encodeCodePageText",
       "encodeDataMatrix",

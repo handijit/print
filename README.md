@@ -38,9 +38,9 @@ the print window's stylesheet; the package defines no look of its own.
   symbols and SVG, HTML and form text wraps by Inter's widths ([CHANGELOG](./CHANGELOG.md)).
 - **One schema step**: `print_printer` and `print_job` are auxiliary tables with the `print_`
   prefix; refusals are `@handijitcom/data` `ServiceError`s with the ORTAK §10 codes.
-- **265 tests, 100 % coverage** of statements, branches, functions and lines.
-- **Size**: 47.3 kB gzip for the pure entry (unminified ESM; a bundler drops what a program
-  does not import), 1.9 kB for `node`, 3.5 kB for `electron`, 9.4 kB for `sqlite`.
+- **270 tests, 100 % coverage** of statements, branches, functions and lines.
+- **Size**: 47.5 kB gzip for the pure entry (unminified ESM; a bundler drops what a program
+  does not import), 1.9 kB for `node`, 3.5 kB for `electron`, 9.6 kB for `sqlite`.
 
 ## Table of contents
 
@@ -309,9 +309,10 @@ lines of dots (`LO`) from the same layout as the other renderers.
 
 ### Document look (`@handijitcom/document-theme`, `@handijitcom/print/node`)
 
-| Export                      | Signature                            | Notes                                                                                                  |
-| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| `readDocumentCss` (`/node`) | `(options?: { resolve? }) => string` | `@handijitcom/ui`'s `tokens.css` and `fonts.css` (fonts as `data:` URLs) and the theme's `styles.css`. |
+| Export                      | Signature                            | Notes                                                                                                       |
+| --------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `readDocumentCss` (`/node`) | `(options?: { resolve? }) => string` | `@handijitcom/ui`'s `tokens.css` and `fonts.css` (fonts as `data:` URLs) and the theme's `styles.css`.      |
+| `documentFontCss`           | `(stylesheet: string) => string`     | Only the `@font-face` rules of that stylesheet, in order and as written; `""` when it has none or is empty. |
 
 A print window loads a `data:` document and nothing else, so its stylesheet is inlined: read it
 once at start with `readDocumentCss()` (about 0.5 MB, most of it the three corporate faces) and
@@ -326,6 +327,19 @@ drawn in the theme's body face and barcode digits in its mono face (`var(--hd-fo
 wrap text by Inter's advance widths (`scripts/inter-metrics.mjs` derives them from
 `@handijitcom/ui`'s font files), so a line fits its box in the preview; ZPL, TSPL and EPL wrap by
 the printers' Helvetica-like widths, so their line breaks can differ.
+
+A label of `@handijitcom/barcode` brings its own layout and needs only the faces: give it the
+stylesheet's `@font-face` rules. With `""` (a stylesheet without them) it prints in its generic
+fallback faces.
+
+```ts
+import { shelfLabelDocument } from "@handijitcom/barcode";
+import { documentFontCss } from "@handijitcom/print";
+import { readDocumentCss } from "@handijitcom/print/node";
+
+const fontCss = documentFontCss(readDocumentCss()); // once, at start
+const { html } = shelfLabelDocument(labels, { fontCss });
+```
 
 ### Pre-printed forms: cheques and notes (`@handijitcom/print`)
 
@@ -799,21 +813,21 @@ Measured by `npm run size` (unminified, with source maps beside):
 
 | File                 | Raw       | Gzip     | Brotli   |
 | -------------------- | --------- | -------- | -------- |
-| `build/index.mjs`    | 161.89 kB | 47.27 kB | 39.72 kB |
-| `build/index.cjs`    | 163.77 kB | 47.51 kB | 39.94 kB |
+| `build/index.mjs`    | 162.57 kB | 47.51 kB | 39.98 kB |
+| `build/index.cjs`    | 164.48 kB | 47.74 kB | 40.21 kB |
 | `build/node.mjs`     | 4.47 kB   | 1.88 kB  | 1.59 kB  |
 | `build/node.cjs`     | 4.91 kB   | 2.03 kB  | 1.74 kB  |
 | `build/electron.mjs` | 9.75 kB   | 3.46 kB  | 2.94 kB  |
 | `build/electron.cjs` | 9.96 kB   | 3.50 kB  | 2.98 kB  |
-| `build/sqlite.mjs`   | 33.43 kB  | 9.42 kB  | 8.20 kB  |
-| `build/sqlite.cjs`   | 33.62 kB  | 9.44 kB  | 8.24 kB  |
+| `build/sqlite.mjs`   | 33.93 kB  | 9.63 kB  | 8.37 kB  |
+| `build/sqlite.cjs`   | 34.15 kB  | 9.65 kB  | 8.40 kB  |
 
-| Entry                         | ESM                  | CJS                  | Types                            |
-| ----------------------------- | -------------------- | -------------------- | -------------------------------- |
-| `@handijitcom/print`          | `build/index.mjs`    | `build/index.cjs`    | `build/index.d.mts` / `.d.ts`    |
-| `@handijitcom/print/node`     | `build/node.mjs`     | `build/node.cjs`     | `build/node.d.mts` / `.d.ts`     |
-| `@handijitcom/print/electron` | `build/electron.mjs` | `build/electron.cjs` | `build/electron.d.mts` / `.d.ts` |
-| `@handijitcom/print/sqlite`   | `build/sqlite.mjs`   | `build/sqlite.cjs`   | `build/sqlite.d.mts` / `.d.ts`   |
+| Entry                         | ESM                  | CJS       | Types    |
+| ----------------------------- | -------------------- | --------- | -------- |
+| `@handijitcom/print`          | `build/index.mjs`    | 162.57 kB | 47.51 kB | 39.98 kB |
+| `@handijitcom/print/node`     | `build/node.mjs`     | 4.47 kB   | 1.88 kB  | 1.59 kB  |
+| `@handijitcom/print/electron` | `build/electron.mjs` | 9.75 kB   | 3.46 kB  | 2.94 kB  |
+| `@handijitcom/print/sqlite`   | `build/sqlite.mjs`   | 33.93 kB  | 9.63 kB  | 8.37 kB  |
 
 There is no `<script>` (UMD) build: the package is for programs with a bundler.
 
@@ -880,7 +894,7 @@ npm install
 npm run verify # lint, architecture, typecheck, tests (100 % coverage), build, build checks, size, package lint, tarball smoke test
 ```
 
-265 tests, 100 % coverage of statements, branches, functions and lines. Tool settings come
+270 tests, 100 % coverage of statements, branches, functions and lines. Tool settings come
 from `@handijitcom/config` (library preset, four layers: `index`, `node`, `electron`, `sqlite`).
 `__tests__/fixtures/datamatrix-archive.json` holds hashes of the Data Matrix symbols
 `@handijit/print` 0.3.2 drew (they matched bwip-js); change it only for a deliberate change of

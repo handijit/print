@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-22
+
+### Added
+
+- `documentFontCss`: the `@font-face` rules of a document stylesheet (`readDocumentCss()`), the
+  `fontCss` of `@handijitcom/barcode`'s labels; `""` for a stylesheet without one.
+
 ## [1.3.1] - 2026-12-18
 
 ### Changed
