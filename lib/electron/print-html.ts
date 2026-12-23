@@ -66,27 +66,75 @@ const withPageSize = (
     : `${html.slice(0, end.index)}${style}${html.slice(end.index)}`;
 };
 
-/**
- * The page length of a roll of `widthMm` whose document is loaded in `window`: the content laid
- * out between the roll's side margins, plus its top and bottom margins.
- */
-const measureRoll = async (
+const tenths = (value: number): number => Math.round(value * 10) / 10;
+
+/** The loaded document as PDF bytes at a page size, edge to edge; its `@page` rule wins. */
+const loadedToPdf = (
   window: PrintWindow,
+  widthMm: number,
+  heightMm: number
+): Promise<Uint8Array> =>
+  window.webContents.printToPDF({
+    pageSize: { width: widthMm / MM_PER_INCH, height: heightMm / MM_PER_INCH },
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    printBackground: true,
+    preferCSSPageSize: true,
+  });
+
+const PDF_PAGE = /\/Type\s*\/Page\b/g;
+
+/** How many pages a PDF of the print engine has: its page objects are written in plain text. */
+const pageCount = (pdf: Uint8Array): number =>
+  (new TextDecoder("latin1").decode(pdf).match(PDF_PAGE) ?? []).length;
+
+/** The longest page a PDF can hold (200 inches): only the document's own breaks part it. */
+const LONGEST_MM = 5080;
+/** How much a roll grows at a time, at least and as a share of its length. */
+const GROWTH_MM = 2;
+const GROWTH_SHARE = 0.015;
+
+/**
+ * Loads a document for a roll of `widthMm` and returns its page length: the content laid out
+ * between the roll's side margins, plus its top and bottom margins. The print engine lays boxes
+ * out a little taller than the screen layout that is measured, so the length is tried in print
+ * and grown until the last line stands on the page; the document stays loaded at that length.
+ */
+const loadRoll = async (
+  window: PrintWindow,
+  html: string,
   widthMm: number
-): Promise<{ length: number; margins: Readonly<MarginsMm> }> => {
+): Promise<number> => {
+  await window.loadURL(htmlDataUrl(html));
   const margins = rollMargins(widthMm);
   const content = await measureLoadedHeightMm(
     window,
     widthMm - margins.left - margins.right
   );
-  const length = Math.round((content + margins.top + margins.bottom) * 10) / 10;
-  return { length, margins };
+  const pagesAt = async (length: number): Promise<number> => {
+    await window.loadURL(
+      htmlDataUrl(withPageSize(html, widthMm, length, margins))
+    );
+    return pageCount(await loadedToPdf(window, widthMm, length));
+  };
+  let length = tenths(content + margins.top + margins.bottom);
+  let pages = await pagesAt(length);
+  if (pages <= 1) return length;
+  // Receipts merged into one document stand on pages of their own however long the page is.
+  const own = await pagesAt(LONGEST_MM);
+  if (pages <= own) await pagesAt(length);
+  while (pages > own && length < LONGEST_MM) {
+    length = Math.min(
+      LONGEST_MM,
+      tenths(length + Math.max(GROWTH_MM, length * GROWTH_SHARE))
+    );
+    pages = await pagesAt(length);
+  }
+  return length;
 };
 
 /**
  * Loads the job's document into the window and returns its page height: as given, or, for
- * `"content"`, measured from the loaded document, which is then loaded again with that page
- * size.
+ * `"content"`, measured; the document is then loaded with that page size.
  */
 const loadJob = async (
   window: PrintWindow,
@@ -94,13 +142,9 @@ const loadJob = async (
   widthMm: number,
   heightMm: number | "content"
 ): Promise<number> => {
+  if (heightMm === "content") return loadRoll(window, html, widthMm);
   await window.loadURL(htmlDataUrl(html));
-  if (heightMm !== "content") return heightMm;
-  const { length, margins } = await measureRoll(window, widthMm);
-  await window.loadURL(
-    htmlDataUrl(withPageSize(html, widthMm, length, margins))
-  );
-  return length;
+  return heightMm;
 };
 
 /**
@@ -158,8 +202,7 @@ const measureHtmlHeight = async (
 ): Promise<number> => {
   const window = createWindow();
   try {
-    await window.loadURL(htmlDataUrl(html));
-    return (await measureRoll(window, widthMm)).length;
+    return await loadRoll(window, html, widthMm);
   } finally {
     window.destroy();
   }
@@ -177,15 +220,7 @@ const printHtmlToPdf = async (
   const window = createWindow();
   try {
     const height = await loadJob(window, html, widthMm, heightMm);
-    return await window.webContents.printToPDF({
-      pageSize: {
-        width: widthMm / MM_PER_INCH,
-        height: height / MM_PER_INCH,
-      },
-      margins: { top: 0, bottom: 0, left: 0, right: 0 },
-      printBackground: true,
-      preferCSSPageSize: true,
-    });
+    return await loadedToPdf(window, widthMm, height);
   } finally {
     window.destroy();
   }

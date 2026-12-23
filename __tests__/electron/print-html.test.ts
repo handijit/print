@@ -216,7 +216,16 @@ describe("a receipt roll at its content's length", () => {
   /** A window whose DevTools protocol reports `heightPx` (or fails with `error`). */
   const rollWindow = (
     metrics: unknown,
-    { attached = false, error }: { attached?: boolean; error?: unknown } = {}
+    {
+      attached = false,
+      error,
+      pagesAt = () => 0,
+    }: {
+      attached?: boolean;
+      error?: unknown;
+      /** How many pages the document prints on at a page length. */
+      pagesAt?: (heightMm: number) => number;
+    } = {}
   ) => {
     const sent: Sent[] = [];
     const urls: string[] = [];
@@ -239,7 +248,12 @@ describe("a receipt roll at its content's length", () => {
         },
         printToPDF: (options) => {
           state.pdf = options;
-          return Promise.resolve(new Uint8Array());
+          const pages = pagesAt(options.pageSize.height * 25.4);
+          return Promise.resolve(
+            new TextEncoder().encode(
+              `<</Type /Pages>>${"<</Type /Page\n>>".repeat(pages)}`
+            )
+          );
         },
         debugger: {
           attach: () => {
@@ -267,7 +281,8 @@ describe("a receipt roll at its content's length", () => {
     };
     const page = (index: number): string =>
       Buffer.from(urls[index]?.split(",")[1] ?? "", "base64").toString("utf8");
-    return { window, sent, state, page };
+    const count = (): number => urls.length;
+    return { window, sent, state, page, count };
   };
 
   test("should lay an 80 mm roll out between the theme's margins and print it that long", async () => {
@@ -298,6 +313,43 @@ describe("a receipt roll at its content's length", () => {
       detached: 1,
       destroyed: true,
     });
+  });
+
+  test("sentinel: a roll whose last line spills in print grows until it stands on one page", async () => {
+    // Print lays the boxes out taller than measured: 107.1 mm, and 110 are needed.
+    const roll = rollWindow(
+      { cssContentSize: { height: 378 } },
+      { pagesAt: (height) => (height < 110 ? 2 : 1) }
+    );
+    await printHtmlSilently(() => roll.window, {
+      html: "<p>Fiş</p>",
+      widthMm: 80,
+      heightMm: "content",
+    });
+    expect(roll.state.print).toMatchObject({ pageSize: { height: 111_100 } });
+    // What is printed is what was loaded last, at that length.
+    expect(roll.page(roll.count() - 1)).toContain("size:80mm 111.1mm");
+  });
+
+  test("should leave receipts merged into one document on their own pages", async () => {
+    const merged = rollWindow(
+      { cssContentSize: { height: 378 } },
+      { pagesAt: () => 3 }
+    );
+    expect(
+      await measureHtmlHeight(() => merged.window, { html: "", widthMm: 80 })
+    ).toBe(107.1);
+    expect(merged.page(merged.count() - 1)).toContain("size:80mm 107.1mm");
+  });
+
+  test("should stop at the longest page there is", async () => {
+    const endless = rollWindow(
+      { cssContentSize: { height: 18_800 } },
+      { pagesAt: (height) => (height > 5079 && height < 5081 ? 1 : 2) }
+    );
+    expect(
+      await measureHtmlHeight(() => endless.window, { html: "", widthMm: 80 })
+    ).toBe(5080);
   });
 
   test("should print a roll the theme does not know edge to edge, measured as reported", async () => {

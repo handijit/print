@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-24
+
+### Fixed
+
+- `heightMm: "content"` and `measureHtmlHeight`: a receipt with boxes no longer leaves its last line on a
+  second page. Print lays boxes out 2 to 4 mm taller than the measured layout, so the length is tried in
+  print and grown until the document stands on one page.
+
 ## [1.4.0] - 2026-12-22
 
 ### Added
