@@ -8,6 +8,7 @@ import type {
   JobSizeMm,
   PrintWindow,
   PrintWindowFactory,
+  RollWindow,
 } from "./print-window";
 
 /** What `printHtmlSilently` prints, and where. */
@@ -77,7 +78,7 @@ const tenths = (value: number): number => Math.round(value * 10) / 10;
 
 /** The loaded document as PDF bytes at a page size, edge to edge; its `@page` rule wins. */
 const loadedToPdf = (
-  window: PrintWindow,
+  window: RollWindow,
   widthMm: number,
   heightMm: number
 ): Promise<Uint8Array> =>
@@ -107,7 +108,7 @@ const GROWTH_SHARE = 0.015;
  * and grown until the last line stands on the page; the document stays loaded at that length.
  */
 const loadRoll = async (
-  window: PrintWindow,
+  window: RollWindow,
   html: string,
   widthMm: number
 ): Promise<number> => {
@@ -130,7 +131,8 @@ const loadRoll = async (
   let length = tenths(content + margins.top + margins.bottom);
   let pages = await pagesAt(length);
   if (pages <= 1) return length;
-  // Receipts merged into one document stand on pages of their own however long the page is.
+  // Receipts merged into one document stand on pages of their own however long the page is (the
+  // length above is the tallest one's).
   const own = await pagesAt(LONGEST_MM);
   if (pages <= own) await pagesAt(length);
   while (pages > own && length < LONGEST_MM) {
@@ -220,6 +222,17 @@ const measureHtmlHeight = async (
 };
 
 /**
+ * Loads a document into the caller's own window at a receipt roll's page (`widthMm` wide, as long
+ * as the content) and returns the page length in millimetres: for a host that prints the window
+ * itself, through the system's dialog. The window stays open; print it or save it as a PDF with
+ * that size and `preferCSSPageSize`. Rejects as `measureHtmlHeight` does.
+ */
+const loadHtmlRoll = (
+  window: RollWindow,
+  { html, widthMm }: { html: string; widthMm: number }
+): Promise<number> => loadRoll(window, html, widthMm);
+
+/**
  * Renders an HTML document to PDF bytes at the given page size, without margins, from a fresh
  * window that is destroyed afterwards; `heightMm: "content"` measures a roll as
  * `printHtmlSilently` does.
@@ -238,4 +251,4 @@ const printHtmlToPdf = async (
 };
 
 export type { PdfJob, SilentPrintJob };
-export { measureHtmlHeight, printHtmlSilently, printHtmlToPdf };
+export { loadHtmlRoll, measureHtmlHeight, printHtmlSilently, printHtmlToPdf };

@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/print",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Printing for Han Dijit desktop programs: EAN, ITF-14, Code 128, GS1-128, QR and Data Matrix barcodes, GS1 parsing, label templates to SVG, HTML, ZPL, TSPL and EPL, pre-printed forms, ESC/POS receipts with Turkish code pages, raw TCP and Electron silent print or PDF, and a print queue on SQLite; the look comes from @handijitcom/document-theme.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",

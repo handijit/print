@@ -9,6 +9,7 @@ import type {
   SystemPrinter,
 } from "./electron/list-system-printers";
 import {
+  loadHtmlRoll,
   measureHtmlHeight,
   printHtmlSilently,
   printHtmlToPdf,
@@ -22,12 +23,14 @@ import type {
   PrintDebugger,
   PrintWindow,
   PrintWindowFactory,
+  RollWindow,
   SilentPrintOptions,
 } from "./electron/print-window";
 
 export {
   htmlDataUrl,
   listSystemPrinters,
+  loadHtmlRoll,
   measureHtmlHeight,
   PRINT_WINDOW_OPTIONS,
   printHtmlSilently,
@@ -43,6 +46,7 @@ export type {
   PrinterSource,
   PrintWindow,
   PrintWindowFactory,
+  RollWindow,
   SilentPrintJob,
   SilentPrintOptions,
   SystemPrinter,

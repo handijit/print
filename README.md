@@ -431,6 +431,7 @@ network printer; `page` for a driver printer), `media` (`label`, `receipt`, `she
 | `listSystemPrinters`   | `(webContents, { locale = "tr" }?) => Promise<SystemPrinter[]>`             | Sorted by the name to show, in Turkish order by default.                                      |
 | `htmlDataUrl`          | `(html: string) => string`                                                  | A UTF-8 base64 `data:` URL.                                                                   |
 | `measureHtmlHeight`    | `(createWindow, { html, widthMm }) => Promise<number>`                      | The page length a document takes on a roll of `widthMm`.                                      |
+| `loadHtmlRoll`         | `(window, { html, widthMm }) => Promise<number>`                            | Loads a document into your own window at the roll's page and returns its length.              |
 
 `heightMm: "content"` prints a receipt roll on one page exactly as long as its content: the
 document is laid out for print between the roll's margins — the theme's for a roll it knows
@@ -438,7 +439,8 @@ document is laid out for print between the roll's margins — the theme's for a 
 width — and its height read through the DevTools protocol (`webContents.debugger`), so the
 page's JavaScript stays off; the content's height is rounded up to a tenth of a millimetre with
 1 mm to spare, between 10 mm and 5 m, and the page adds the top and bottom margins. The page's
-`@page` rule (size and the roll's margins) is added after the document's styles. A window without a debugger,
+`@page` rule (size and the roll's margins) is added after the document's styles. Records merged into one document (`hd-sheet`) print one to a
+page, each page as long as the tallest of them. A window without a debugger,
 or a protocol that fails, rejects with `PrinterError` `FAILED`.
 
 ### Print queue (`@handijitcom/print/sqlite`)

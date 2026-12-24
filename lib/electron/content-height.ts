@@ -1,6 +1,6 @@
 import { PrinterError } from "@handijitcom/print";
 
-import type { PrintWindow } from "./print-window";
+import type { PrintDebugger, RollWindow } from "./print-window";
 
 const MM_PER_INCH = 25.4;
 /** CSS pixels per inch: the unit a print layout is in. */
@@ -16,15 +16,43 @@ type LayoutMetrics = {
   contentSize?: { height: number };
 };
 
+type NodeIds = { root?: { nodeId: number }; nodeIds?: number[] };
+type BoxModel = { model?: { height: number } };
+
+/**
+ * The tallest record (`hd-sheet`) of a merged document in CSS px, or null when the document is one
+ * record: every record stands on a page of its own, so the page is as long as the tallest of them,
+ * not as all of them together.
+ */
+const tallestSheetPx = async (tool: PrintDebugger): Promise<number | null> => {
+  const { root } = (await tool.sendCommand("DOM.getDocument", {
+    depth: 0,
+  })) as NodeIds;
+  const { nodeIds = [] } = (await tool.sendCommand("DOM.querySelectorAll", {
+    nodeId: root?.nodeId,
+    selector: ".hd-sheet",
+  })) as NodeIds;
+  if (nodeIds.length < 2) return null;
+  let tallest = 0;
+  for (const nodeId of nodeIds) {
+    const { model } = (await tool.sendCommand("DOM.getBoxModel", {
+      nodeId,
+    })) as BoxModel;
+    tallest = Math.max(tallest, model?.height ?? 0);
+  }
+  return tallest > 0 ? tallest : null;
+};
+
 /**
  * The height of the document loaded in `window`, laid out for print at `widthMm`, in
- * millimetres (rounded up to a tenth, with 1 mm to spare, between 10 mm and 5 m). It reads the
+ * millimetres (rounded up to a tenth, with 1 mm to spare, between 10 mm and 5 m); of records
+ * merged into one document, the tallest one's. It reads the
  * layout through the DevTools protocol (`Emulation.setEmulatedMedia`, `setDeviceMetricsOverride`,
  * `Page.getLayoutMetrics`), so the page's JavaScript stays off. Rejects with a `PrinterError`
  * (`FAILED`) when the window has no debugger or the protocol fails.
  */
 const measureLoadedHeightMm = async (
-  window: PrintWindow,
+  window: RollWindow,
   widthMm: number
 ): Promise<number> => {
   const tool = window.webContents.debugger;
@@ -47,9 +75,11 @@ const measureLoadedHeightMm = async (
     const metrics = (await tool.sendCommand(
       "Page.getLayoutMetrics"
     )) as LayoutMetrics;
+    const sheet = await tallestSheetPx(tool);
     await tool.sendCommand("Emulation.clearDeviceMetricsOverride");
     await tool.sendCommand("Emulation.setEmulatedMedia", { media: "" });
-    const px = metrics.cssContentSize?.height ?? metrics.contentSize?.height;
+    const px =
+      sheet ?? metrics.cssContentSize?.height ?? metrics.contentSize?.height;
     if (px === undefined || !Number.isFinite(px)) {
       throw new PrinterError("FAILED", "The page reported no layout height");
     }

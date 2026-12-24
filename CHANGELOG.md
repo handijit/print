@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-24
+
+### Added
+
+- `loadHtmlRoll` loads a document into the caller's own window at a roll's page, as long as its content, and
+  returns the length: for a host that prints through the system's dialog or saves the PDF itself.
+
+### Fixed
+
+- **Receipts merged into one document print as long as the tallest of them.** Each page was as long as all of
+  them together: five 100 mm slips printed on five pages of 500 mm.
+
 ## [1.5.0] - 2026-12-24
 
 ### Fixed

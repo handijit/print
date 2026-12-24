@@ -100,6 +100,7 @@ describe("the public API", () => {
       "PRINT_WINDOW_OPTIONS",
       "htmlDataUrl",
       "listSystemPrinters",
+      "loadHtmlRoll",
       "measureHtmlHeight",
       "printHtmlSilently",
       "printHtmlToPdf",

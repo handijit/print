@@ -57,6 +57,12 @@ type PrintWindow = {
   destroy(): void;
 };
 
+/** What measuring and loading a roll uses of a window (`loadHtmlRoll`). */
+type RollWindow = {
+  loadURL(url: string): Promise<void>;
+  webContents: Pick<PrintWindow["webContents"], "debugger" | "printToPDF">;
+};
+
 /** Makes a fresh print window: `() => new BrowserWindow(PRINT_WINDOW_OPTIONS)`. */
 type PrintWindowFactory = () => PrintWindow;
 
@@ -106,6 +112,7 @@ export type {
   PrintDebugger,
   PrintWindow,
   PrintWindowFactory,
+  RollWindow,
   SilentPrintOptions,
 };
 export { PRINT_WINDOW_OPTIONS };

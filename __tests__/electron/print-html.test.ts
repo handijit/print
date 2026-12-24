@@ -7,6 +7,7 @@ import { PrinterError } from "@handijitcom/print";
 import { htmlDataUrl } from "../../lib/electron/html-data-url";
 import { listSystemPrinters } from "../../lib/electron/list-system-printers";
 import {
+  loadHtmlRoll,
   measureHtmlHeight,
   printHtmlSilently,
   printHtmlToPdf,
@@ -220,11 +221,14 @@ describe("a receipt roll at its content's length", () => {
       attached = false,
       error,
       pagesAt = () => 0,
+      sheets = [],
     }: {
       attached?: boolean;
       error?: unknown;
       /** How many pages the document prints on at a page length. */
       pagesAt?: (heightMm: number) => number;
+      /** The boxes of the merged document's records. */
+      sheets?: unknown[];
     } = {}
   ) => {
     const sent: Sent[] = [];
@@ -269,9 +273,15 @@ describe("a receipt roll at its content's length", () => {
             if (error !== undefined && method === "Page.getLayoutMetrics") {
               return Promise.reject(error);
             }
-            return Promise.resolve(
-              method === "Page.getLayoutMetrics" ? metrics : {}
-            );
+            const answers: Record<string, unknown> = {
+              "Page.getLayoutMetrics": metrics,
+              "DOM.getDocument": { root: { nodeId: 1 } },
+              "DOM.querySelectorAll": {
+                nodeIds: sheets.map((_, index) => index),
+              },
+              "DOM.getBoxModel": sheets[Number(params?.["nodeId"])],
+            };
+            return Promise.resolve(answers[method] ?? {});
           },
         },
       },
@@ -316,6 +326,8 @@ describe("a receipt roll at its content's length", () => {
       "Emulation.setEmulatedMedia",
       "Emulation.setDeviceMetricsOverride",
       "Page.getLayoutMetrics",
+      "DOM.getDocument",
+      "DOM.querySelectorAll",
       "Emulation.clearDeviceMetricsOverride",
       "Emulation.setEmulatedMedia",
     ]);
@@ -358,6 +370,29 @@ describe("a receipt roll at its content's length", () => {
       await measureHtmlHeight(() => merged.window, { html: "", widthMm: 80 })
     ).toBe(107.1);
     expect(merged.page(merged.count() - 1)).toContain("size:80mm 107.1mm");
+  });
+
+  test("sentinel: merged receipts print as long as the tallest, not as all of them", async () => {
+    const box = (height: number) => ({ model: { height } });
+    const lengthOf = (sheets: unknown[]) =>
+      measureHtmlHeight(
+        () =>
+          rollWindow({ cssContentSize: { height: 1890 } }, { sheets }).window,
+        { html: "", widthMm: 80 }
+      );
+    expect(await lengthOf([box(200), box(378), box(100)])).toBe(107.1);
+    // One record is the document itself; sheets without a box are not measured by.
+    expect(await lengthOf([box(200)])).toBe(507.1);
+    expect(await lengthOf([{}, {}])).toBe(507.1);
+  });
+
+  test("should load a roll into the host's own window and leave it open", async () => {
+    const roll = rollWindow({ cssContentSize: { height: 378 } });
+    expect(
+      await loadHtmlRoll(roll.window, { html: "<p>Fiş</p>", widthMm: 80 })
+    ).toBe(107.1);
+    expect(roll.page(roll.count() - 1)).toContain("size:80mm 107.1mm");
+    expect(roll.state.destroyed).toBe(false);
   });
 
   test("should stop at the longest page there is", async () => {
