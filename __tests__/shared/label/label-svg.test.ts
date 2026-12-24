@@ -137,7 +137,7 @@ describe("renderLabelsHtml", () => {
     expect(html.startsWith('<!doctype html><html lang="tr">')).toBe(true);
     // The stylesheet first, then the page box of the absolute layout.
     expect(html).toContain(
-      "<style>.hd-doc{color:black}@page{size:40mm 30mm;margin:0;}</style>"
+      "<style>.hd-doc{color:black}@page{size:40mm 30mm;margin:0;}@media screen{"
     );
     // A size the theme names carries its paper's classes.
     expect(html).toContain(

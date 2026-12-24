@@ -372,7 +372,7 @@ describe("renderFormPage", () => {
     );
     expect([page.widthMm, page.heightMm]).toEqual([170, 80]);
     expect(page.html).toContain(
-      "<style>.x{}@page{size:170mm 80mm;margin:0;}</style>"
+      "<style>.x{}@page{size:170mm 80mm;margin:0;}@media screen{"
     );
     expect(page.warnings).toEqual([]);
   });
