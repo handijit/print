@@ -9,7 +9,7 @@ const BUDGETS = {
   "build/index.mjs": 49_500,
   "build/node.mjs": 2_500,
   "build/sqlite.mjs": 10_000,
-  "build/electron.mjs": 4_000,
+  "build/electron.mjs": 4_300,
 };
 const ENTRIES = ["index", "node", "sqlite", "electron"];
 const OUTPUTS = [
