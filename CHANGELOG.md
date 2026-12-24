@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-24
+
+### Fixed
+
+- **The right line of a receipt prints as thick as the left.** A roll's page set to its content's length keeps the
+  room document-theme 1.8 leaves at the right for it. A document kept with older styles prints as it did.
+
+### Changed
+
+- The peer `@handijitcom/document-theme` is `^1.8.0`: the two are taken together.
+
 ## [1.4.1] - 2026-12-24
 
 ### Fixed

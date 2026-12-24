@@ -44,6 +44,13 @@ const rollMargins = (widthMm: number): Readonly<MarginsMm> =>
     (paper) => paper.kind === "roll" && paper.widthMm === widthMm
   )?.marginsMm ?? NO_MARGINS;
 
+// document-theme 1.8 makes a page wider at the right for its last line and gives it back in the
+// document; a document that gives it back is laid on a page that has it. One written before (kept
+// with its own styles) is not, and prints as it did.
+const LINE_ROOM = /@media print\{\.hd-doc\{margin-right:([\d.]+)mm\}\}/;
+const lineRoomOf = (html: string): number =>
+  Number(LINE_ROOM.exec(html)?.[1] ?? 0);
+
 // Millimetres as CSS wants them: at most two decimals.
 const mm = (value: number): string => `${Number(value.toFixed(2))}mm`;
 
@@ -105,7 +112,11 @@ const loadRoll = async (
   widthMm: number
 ): Promise<number> => {
   await window.loadURL(htmlDataUrl(html));
-  const margins = rollMargins(widthMm);
+  const roll = rollMargins(widthMm);
+  const margins = {
+    ...roll,
+    right: Math.max(roll.right - lineRoomOf(html), 0),
+  };
   const content = await measureLoadedHeightMm(
     window,
     widthMm - margins.left - margins.right

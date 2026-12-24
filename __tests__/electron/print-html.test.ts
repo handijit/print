@@ -285,6 +285,24 @@ describe("a receipt roll at its content's length", () => {
     return { window, sent, state, page, count };
   };
 
+  test("should keep the page's room for the last line (document-theme 1.8)", async () => {
+    const { pageStyle } = await import("@handijitcom/document-theme");
+    for (const [widthMm, margin] of [
+      [80, "3mm 3.7mm 3mm 4mm"],
+      [58, "3mm 4.7mm 3mm 5mm"],
+      // Not a roll the theme knows: edge to edge, with nothing to give.
+      [76, "0mm 0mm 0mm 0mm"],
+    ] as const) {
+      const roll = rollWindow({ cssContentSize: { height: 378 } });
+      await printHtmlSilently(() => roll.window, {
+        html: `<html><head><style>${pageStyle("receipt-80")}</style></head><body class="hd-doc">Fiş</body></html>`,
+        widthMm,
+        heightMm: "content",
+      });
+      expect(roll.page(1)).toContain(`margin:${margin}}</style></head>`);
+    }
+  });
+
   test("should lay an 80 mm roll out between the theme's margins and print it that long", async () => {
     // 378 CSS px is 100.0125 mm: 100.1 rounded up to a tenth, 1 mm to spare, 3 + 3 mm margins.
     const roll = rollWindow({ cssContentSize: { height: 378 } });

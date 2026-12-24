@@ -62,7 +62,7 @@ the print window's stylesheet; the package defines no look of its own.
 ## Requirements
 
 - Node.js 24 or later (the `engines` floor), or any evergreen browser for the pure entry.
-- `@handijitcom/document-theme` 1.1 or later, `@handijitcom/barcode` 1.1 or later and
+- `@handijitcom/document-theme` 1.8 or later, `@handijitcom/barcode` 1.1 or later and
   `@handijitcom/ui` 3.20 or later (peers): the sizes, classes and page rules, the Code 128 and
   GS1-128 encoder, and the stylesheet a print window inlines.
 - `@handijitcom/print/electron` runs in Electron's main process.
